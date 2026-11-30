@@ -1,0 +1,239 @@
+@startuml
+title AgriPartage – CUMA du Haut-Limousin – Diagramme de classes (couche modèle)
+ 
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 60
+skinparam ranksep 90
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 12
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #33475B
+  ArrowColor #33475B
+  HeaderBackgroundColor #E8EEF4
+}
+skinparam stereotypeCBackgroundColor #E8EEF4
+skinparam NoteBackgroundColor #FFF8DC
+skinparam NoteBorderColor #B59B3E
+ 
+' ===================== ÉNUMÉRATIONS =====================
+package "Énumérations (stockées en texte)" {
+enum FormeJuridique <<enum>> {
+  INDIVIDUELLE
+  GAEC
+  EARL
+  SCEA
+}
+enum EtatMateriel <<enum>> {
+  DISPONIBLE
+  EN_PANNE
+  EN_REVISION
+  REFORME
+}
+enum UniteFacturation <<enum>> {
+  HEURE
+  HECTARE
+  JOUR
+}
+enum StatutReservation <<enum>> {
+  DEMANDEE
+  CONFIRMEE
+  ANNULEE
+}
+enum TypeIntervention <<enum>> {
+  PREVENTIF
+  REPARATION_PANNE
+  REPARATION_CASSE
+}
+enum StatutFacture <<enum>> {
+  EMISE
+  PAYEE
+  EN_RETARD
+}
+enum Poste <<enum>> {
+  CHAUFFEUR_MECANICIEN
+  MECANICIEN_ATELIER
+}
+ 
+' ===================== CLASSES =====================
+}
+ 
+class Exploitation {
+  - id : Long {id}
+  - siret : String {unique, 14 chiffres}
+  - raisonSociale : String
+  - adresse : String
+  - dateAdhesion : LocalDate
+  - nombreParts : int {>= 1}
+  - formeJuridique : FormeJuridique
+  --
+  + ajouterMembre(a : Agriculteur) : void
+  + designerRepresentant(a : Agriculteur) : void
+}
+ 
+class Agriculteur {
+  - id : Long {id}
+  - nom : String
+  - prenom : String
+  - telephoneMobile : String
+  - email : String
+}
+ 
+class Salarie {
+  - id : Long {id}
+  - matricule : String {unique}
+  - nom : String
+  - prenom : String
+  - dateEmbauche : LocalDate
+  - poste : Poste
+  - tauxHoraire : BigDecimal {> 0}
+}
+ 
+class CategorieMateriel {
+  - id : Long {id}
+  - libelle : String {unique}
+  - uniteFacturation : UniteFacturation
+  --
+  + tarifPour(annee : int) : BigDecimal
+}
+ 
+class TarifAnnuel {
+  - id : Long {id}
+  - annee : int
+  - prixUnitaireHT : BigDecimal {>= 0}
+  {static} unique (categorie, annee)
+}
+ 
+abstract class Materiel {
+  - id : Long {id}
+  - numeroInventaire : String {unique}
+  - designation : String
+  - marque : String
+  - modele : String
+  - dateAchat : LocalDate
+  - prixAchat : BigDecimal
+  - etat : EtatMateriel
+  --
+  + estDisponible() : boolean
+  + coutEntretien(annee : int) : BigDecimal
+}
+ 
+class Automoteur {
+  - puissanceCh : int
+  - compteurHoraire : BigDecimal
+  - immatriculation : String {0..1}
+}
+ 
+class OutilAttele {
+  - largeurTravailM : BigDecimal
+  - puissanceMinTracteurCh : int
+}
+ 
+class Reservation {
+  - id : Long {id}
+  - numero : String {unique}
+  - dateHeureDebut : LocalDateTime
+  - dateHeureFin : LocalDateTime
+  - dateDemande : LocalDateTime
+  - statut : StatutReservation
+  --
+  + chevauche(autre : Reservation) : boolean
+  + confirmer() : void
+  + annuler() : void
+}
+ 
+class BonDeTravail {
+  - id : Long {id}
+  - numero : String {unique}
+  - dateTravail : LocalDate
+  - quantite : BigDecimal {> 0}
+  - commune : String
+  - observations : String {0..1}
+  - compteurDepart : BigDecimal {0..1}
+  - compteurRetour : BigDecimal {0..1}
+  - heuresChauffeur : BigDecimal {0..1}
+  --
+  + montantHT() : BigDecimal
+}
+ 
+class Intervention {
+  - id : Long {id}
+  - numero : String {unique}
+  - dateIntervention : LocalDate
+  - type : TypeIntervention
+  - dureeHeures : BigDecimal {> 0}
+  - description : String
+  - montantFranchise : BigDecimal {0..1}
+  --
+  + coutPieces() : BigDecimal
+}
+ 
+class Piece {
+  - id : Long {id}
+  - reference : String {unique}
+  - libelle : String
+  - prixUnitaire : BigDecimal
+  - quantiteStock : int {>= 0}
+}
+ 
+class UtilisationPiece <<association class>> {
+  - quantite : int {>= 1}
+}
+ 
+class Facture {
+  - id : Long {id}
+  - numero : String {unique, AAAA-NNNN}
+  - annee : int
+  - mois : int {1..12}
+  - dateEmission : LocalDate
+  - datePaiement : LocalDate {0..1}
+  - statut : StatutFacture
+  {static} unique (exploitation, annee, mois)
+  --
+  + ajouterBon(b : BonDeTravail) : void
+  + totalHT() : BigDecimal
+  + totalTTC() : BigDecimal
+  + dateEcheance() : LocalDate
+}
+ 
+' ===================== ASSOCIATIONS =====================
+' Adhérents
+Exploitation "1  exploitation" -- "membres  1..*" Agriculteur
+Exploitation "0..*" --> "1" Agriculteur : représentant
+note on link
+  {le représentant est un des membres
+  de l'exploitation}
+end note
+ 
+' Matériel
+CategorieMateriel "1" *-- "1..*" TarifAnnuel : tarifs
+Materiel "0..*" --> "1" CategorieMateriel : catégorie
+Materiel "0..*" --> "1" Agriculteur : responsable
+Materiel <|-- Automoteur
+Materiel <|-- OutilAttele
+ 
+' Réservations
+Reservation "0..*" --> "1" Materiel : matériel
+Reservation "0..*" --> "1" Agriculteur : demandeur
+ 
+' Bons de travail
+BonDeTravail "0..*" --> "0..1" Reservation : réservation
+BonDeTravail "0..*" --> "1" Materiel : matériel
+BonDeTravail "0..*" --> "1" Agriculteur : rempliPar
+BonDeTravail "0..*" --> "0..1" Salarie : chauffeur
+BonDeTravail "0..*" --> "0..1" Facture : facture
+ 
+' Atelier
+Intervention "0..*" --> "1" Materiel : matériel
+Intervention "0..*" --> "1" Salarie : mécanicien
+Intervention "0..*" --> "0..1" BonDeTravail : bonCasse
+Intervention "0..*" --> "0..1" Facture : factureFranchise
+Intervention "0..*" -- "0..*" Piece
+(Intervention, Piece) .. UtilisationPiece
+ 
+' Facturation
+Facture "0..*" --> "1" Exploitation : exploitation
+ 
+@enduml
+ 
