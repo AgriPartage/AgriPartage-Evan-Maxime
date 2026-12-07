@@ -10,4 +10,5 @@ public class AgripartageApplication {
 		SpringApplication.run(AgripartageApplication.class, args);
 	}
 
+
 }
