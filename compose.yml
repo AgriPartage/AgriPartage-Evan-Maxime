@@ -31,7 +31,7 @@ services:
       - "5050:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-      - ./postgres-server.json:/pgadmin4/servers.json:ro
+      - ./postgres-server1.json:/pgadmin4/servers.json:ro
     entrypoint:
       - /bin/sh
       - -c
