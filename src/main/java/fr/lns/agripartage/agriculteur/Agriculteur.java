@@ -1,5 +1,7 @@
-package fr.lns.agripartage.model;
+package fr.lns.agripartage.agriculteur;
 
+import fr.lns.agripartage.common.Controles;
+import fr.lns.agripartage.exploitation.Exploitation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -57,13 +59,26 @@ public class Agriculteur {
         this.email = Controles.exigerFormat(email, REGEX_EMAIL, "L'adresse e-mail", "prenom.nom@domaine.fr");
     }
 
-    /** Appelée uniquement par Exploitation pour maintenir les deux côtés de l'association. */
-    void rattacherA(Exploitation exploitation) {
+    /**
+     * Réservée à {@link Exploitation#ajouterMembre(Agriculteur)}, qui maintient les deux côtés
+     * de l'association. Elle est publique car Exploitation est dans un autre package :
+     * ne l'appelez pas ailleurs, passez toujours par ajouterMembre().
+     */
+    public void rattacherA(Exploitation exploitation) {
         this.exploitation = Controles.exigerNonNul(exploitation, "L'exploitation");
     }
 
+    /**
+     * Compare les identifiants et non les références : l'association est chargée en LAZY,
+     * donc getRepresentant() peut renvoyer un proxy Hibernate différent de this.
+     */
     public boolean estRepresentant() {
-        return exploitation != null && exploitation.getRepresentant() == this;
+        if (exploitation == null) {
+            return false;
+        }
+        Agriculteur representant = exploitation.getRepresentant();
+        return representant == this
+                || (representant != null && id != null && id.equals(representant.getId()));
     }
 
     public Long getId() {
