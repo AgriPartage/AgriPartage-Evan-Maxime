@@ -1,4 +1,4 @@
-package fr.lns.agripartage.controles;
+package fr.lns.agripartage.common;
 
 /**
  * Contrôles réutilisables par les entités du modèle.
