@@ -1,16 +1,16 @@
-package fr.lns.agripartage.model;
+package fr.lns.agripartage.common;
 
 /**
  * Contrôles réutilisables par les entités du modèle.
  * Chaque violation lève une IllegalArgumentException avec un message clair.
  */
-final class Controles {
+public final class Controles {
 
     private Controles() {
         // classe utilitaire : pas d'instance
     }
 
-    static <T> T exigerNonNul(T valeur, String champ) {
+    public static <T> T exigerNonNul(T valeur, String champ) {
         if (valeur == null) {
             throw new IllegalArgumentException(champ + " est obligatoire");
         }
@@ -18,7 +18,7 @@ final class Controles {
     }
 
     /** Exige un texte non vide et le renvoie sans espaces superflus. */
-    static String exigerTexte(String valeur, String champ) {
+    public static String exigerTexte(String valeur, String champ) {
         String texte = exigerNonNul(valeur, champ).strip();
         if (texte.isEmpty()) {
             throw new IllegalArgumentException(champ + " ne peut pas être vide");
@@ -27,7 +27,7 @@ final class Controles {
     }
 
     /** Exige un texte respectant une expression régulière (après suppression des espaces). */
-    static String exigerFormat(String valeur, String regex, String champ, String exemple) {
+    public static String exigerFormat(String valeur, String regex, String champ, String exemple) {
         String texte = exigerNonNul(valeur, champ).replace(" ", "");
         if (!texte.matches(regex)) {
             throw new IllegalArgumentException(champ + " invalide : « " + valeur + " » (attendu : " + exemple + ")");
@@ -35,7 +35,7 @@ final class Controles {
         return texte;
     }
 
-    static int exigerStrictementPositif(int valeur, String champ) {
+    public static int exigerStrictementPositif(int valeur, String champ) {
         if (valeur <= 0) {
             throw new IllegalArgumentException(champ + " doit être strictement positif (reçu : " + valeur + ")");
         }
